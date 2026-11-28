@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>தமிழ் குரல் — Tamil Text to Speech</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">அ</span>
+    <div>
+      <h1 data-i18n="title">தமிழ் குரல்</h1>
+      <p data-i18n="subtitle">Tamil Text to Speech · இலவசம் · வரம்பற்ற உரை</p>
+    </div>
+  </div>
+  <div class="tools">
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" data-lang="ta">தமிழ்</button>
+      <button type="button" data-lang="en">English</button>
+    </div>
+    <button id="themeBtn" class="ghost" title="Theme">◐</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- INPUT -->
+  <section class="card">
+    <div class="card-head">
+      <h2 data-i18n="h1">1. உரையை உள்ளிடவும்</h2>
+      <div class="tools">
+        <label class="ghost small file-btn"><span data-i18n="txtFile">📄 .txt கோப்பு</span>
+          <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+        </label>
+        <button id="sampleBtn" class="ghost small" data-i18n="sample">மாதிரி</button>
+        <button id="clearBtn" class="ghost small" data-i18n="clear">அழி</button>
+      </div>
+    </div>
+    <textarea id="text" data-i18n-ph="textPh" placeholder="இங்கே தமிழ் உரையை தட்டச்சு செய்யவும் அல்லது ஒட்டவும்... (எந்த நீளமும் சரி)"></textarea>
+    <div class="mood-bar">
+      <span class="mood-label" data-i18n="addMood">மனநிலை சேர் (cursor இருக்கும் இடத்தில்):</span>
+      {% for m in moods %}
+      <button type="button" class="chip" data-mood="{{ m.id }}" title="[{{ m.ta }}] / [{{ m.id }}]">{{ m.emoji }} {{ m.ta }}</button>
+      {% endfor %}
+      <span id="customChips" class="custom-chips"></span>
+    </div>
+    <p class="hint" data-i18n-html="tagHint">உதாரணம்: <code>[மகிழ்ச்சி] இன்று நல்ல நாள்! [சோகம்] ஆனால் அவன் வரவில்லை.</code> — ஒரு tag அடுத்த tag வரும் வரை உள்ள எல்லா உரைக்கும் பொருந்தும்.</p>
+    <div class="meta">
+      <span id="counts"></span>
+      <span id="estimate"></span>
+    </div>
+  </section>
+
+  <!-- CUSTOM MOOD -->
+  <section class="card">
+    <h2 data-i18n="customH">✨ உங்கள் மனநிலையை தட்டச்சு செய்யவும்</h2>
+    <p class="hint" style="margin:0 0 10px" data-i18n-html="customHint"></p>
+    <div class="custom-row">
+      <input id="customMood" maxlength="80" data-i18n-ph="customPh">
+      <button id="applyMood" class="primary">Apply</button>
+    </div>
+    <p id="moodError" class="error hidden"></p>
+    <div id="moodResult" class="mood-result hidden">
+      <div class="understood"><span data-i18n="understood">புரிந்தது:</span> <span id="moodMatched"></span></div>
+      <div class="grid compact">
+        <label class="field"><span data-i18n="speed">வேகம்</span> <b id="cmRateVal"></b>
+          <input type="range" id="cmRate" min="-50" max="100" step="1"></label>
+        <label class="field"><span data-i18n="pitch">சுருதி</span> <b id="cmPitchVal"></b>
+          <input type="range" id="cmPitch" min="-50" max="50" step="1"></label>
+        <label class="field"><span data-i18n="volume">ஒலி அளவு</span> <b id="cmVolumeVal"></b>
+          <input type="range" id="cmVolume" min="-50" max="50" step="1"></label>
+      </div>
+      <div class="tools">
+        <button id="testMood" class="ghost" data-i18n="test">🔊 கேட்டுப் பார்</button>
+        <button id="insertMood" class="ghost" data-i18n="insertTag">➕ உரையில் tag ஆக சேர்</button>
+        <span class="hint" style="margin:0" data-i18n="setDefault">✓ முழு உரைக்கும் இயல்பு மனநிலையாக அமைக்கப்பட்டது</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="card">
+    <h2 data-i18n="h2">2. குரல் அமைப்புகள்</h2>
+    <div class="grid">
+      <label class="field"><span data-i18n="voice">குரல் (Voice)</span>
+        <select id="voice">
+          {% for v in voices %}
+          <option value="{{ v.id }}" data-ta="{{ v.name }} — {{ v.gender }} · {{ v.region }}" data-en="{{ v.name_en }} — {{ v.gender_en }} · {{ v.region_en }}">{{ v.name }} — {{ v.gender }} · {{ v.region }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field"><span data-i18n="defMood">இயல்பு மனநிலை (Default mood)</span>
+        <select id="mood">
+          {% for m in moods %}
+          <option value="{{ m.id }}">{{ m.emoji }} {{ m.ta }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field"><span data-i18n="speedL">வேகம் (Speed)</span> <b id="rateVal">0%</b>
+        <input type="range" id="rate" min="-50" max="100" value="0" step="5">
+      </label>
+      <label class="field"><span data-i18n="pitchL">சுருதி (Pitch)</span> <b id="pitchVal">0Hz</b>
+        <input type="range" id="pitch" min="-50" max="50" value="0" step="2">
+      </label>
+      <label class="field"><span data-i18n="volumeL">ஒலி அளவு (Volume)</span> <b id="volumeVal">0%</b>
+        <input type="range" id="volume" min="-50" max="50" value="0" step="5">
+      </label>
+    </div>
+    <button id="convertBtn" class="primary" data-i18n="convert">🔊 பேச்சாக மாற்று</button>
+    <div id="progress" class="progress hidden">
+      <div class="bar"><span id="barFill"></span></div>
+      <small id="progressText"></small>
+    </div>
+    <p id="error" class="error hidden"></p>
+  </section>
+
+  <!-- PREVIEW -->
+  <section id="previewCard" class="card hidden">
+    <div class="card-head">
+      <h2 data-i18n="h3">3. முன்னோட்டம் &amp; பதிவிறக்கம்</h2>
+      <span id="info" class="pill"></span>
+    </div>
+
+    <div class="player">
+      <button id="playBtn" class="play">▶</button>
+      <div class="timeline">
+        <input type="range" id="seek" min="0" max="1000" value="0">
+        <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+      </div>
+      <select id="playSpeed" title="Playback speed">
+        <option value="0.75">0.75×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+      </select>
+    </div>
+    <audio id="audio" preload="auto"></audio>
+
+    <div class="dl-row">
+      <input id="fileName" value="tamil-tts" aria-label="File name">
+      <a id="downloadBtn" class="primary" href="#" data-i18n="download">⬇ MP3 பதிவிறக்கு</a>
+    </div>
+
+    <h3><span data-i18n="fullPreview">முழு உரை முன்னோட்டம்</span> <small data-i18n="clickHint">(வாக்கியத்தைக் கிளிக் செய்தால் அங்கிருந்து ஒலிக்கும்)</small></h3>
+    <div id="karaoke" class="karaoke"></div>
+  </section>
+</main>
+
+<footer data-i18n="footer">Open-source: Flask + edge-tts · Neural Tamil voices · API key தேவையில்லை</footer>
+
+<script>window.MOODS = {{ moods|tojson }};</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
